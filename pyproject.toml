@@ -41,6 +41,15 @@ dev = [
     "pytest>=7.0",
     "flake8>=6.0",
 ]
+pycycle = [
+    "om-pycycle",
+    # pyCycle 4.4.0's tabular-mode combustor reactant mixing relies on
+    # numpy silently casting a length-1 array to a scalar in an augmented
+    # assignment. numpy 2.4 turned that into a hard error; see
+    # docs/validation.md section 7. This is a pyCycle-side incompatibility,
+    # not an h2thermo one, and only affects this optional integration test.
+    "numpy<2.4",
+]
 
 [project.urls]
 Homepage = "https://github.com/turkalperen/h2thermo"

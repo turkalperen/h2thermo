@@ -5,9 +5,10 @@ equilibrium properties produced by `h2thermo`, together with the quantitative
 results. Every figure below is reproducible from the scripts and tests in this
 repository.
 
-Validation proceeds in three layers: internal consistency checks that require
-no external reference, comparison against NASA CEA, and quantification of the
-known limitations.
+Validation proceeds in four layers: internal consistency checks that require
+no external reference, comparison against NASA CEA, quantification of the
+known limitations, and confirmation that an exported table behaves correctly
+inside a live pyCycle engine model.
 
 ## 1. Internal consistency
 
@@ -473,6 +474,94 @@ reaches that temperature after combustion, at which point
 section 2's CEA comparison. What changes is which library a caller should
 trust if they do probe that corner: h2thermo, not pyCycle's own reference
 table.
+
+## 7. Live pyCycle cycle: inlet, compressor and combustor
+
+Sections 5 and 6 established that an exported table has the right schema
+and that its pure-air row agrees with pyCycle's own reference table. Neither
+puts the table inside a running solver, and neither exercises the
+combustion region (`equivalence_ratio > 0`) through pyCycle's own code.
+This section does both: it builds an actual OpenMDAO/pyCycle model --
+flight conditions, inlet, compressor and combustor -- driven entirely by an
+h2thermo-generated table, runs it to convergence, and cross-checks the
+result independently.
+
+### A pyCycle-side bug, found and worked around
+
+Building this model first surfaced an unrelated problem. pyCycle 4.4.0's
+tabular-mode combustor (`pycycle.thermo.tabular.thermo_add.ThermoAdd`) mixes
+in fuel with `W_other_out[self.idx_compo] += W_other_mix`, relying on numpy
+silently coercing a length-1 array to a scalar. numpy deprecated that
+coercion at 1.25 and turned it into a hard error at 2.4:
+
+```
+ValueError: setting an array element with a sequence.
+```
+
+`openmdao` (a pyCycle dependency) requires `numpy>=2.0`, so a plain
+`pip install` resolves numpy 2.4 and hits this on the first tabular
+combustor evaluation, for any user of pyCycle's TABULAR mode -- including
+pyCycle's own shipped `AIR_JETA_TAB_SPEC` example, not anything specific to
+an h2thermo-exported table. numpy 2.0 through 2.3 still accept the
+coercion, with a `DeprecationWarning`. The fix used here is a version
+constraint, not a code change to h2thermo: the optional `pycycle` extra in
+`pyproject.toml` pins `numpy<2.4` alongside `om-pycycle`, scoped to this one
+integration test so it does not affect the rest of the package.
+
+### Model
+
+`_MiniCycle` in `tests/test_live_pycycle_cycle.py` chains four elements in
+`thermo_method='TABULAR'` mode: `FlightConditions`, `Inlet`, `Compressor`
+(the `AXI5` map) and `Combustor`. A turbine and nozzle were deliberately
+left out -- they would add aero-performance modelling without exercising
+any more of h2thermo's thermodynamic data. The design point is arbitrary
+but representative: pressure ratio 10, compressor efficiency 0.85,
+fuel-air ratio 0.02 (equivalence ratio 0.68), 3% combustor pressure loss,
+10 lbm/s air flow. An h2thermo table spanning 250-3000 K, 0.2-60 bar and
+equivalence ratios from 0 (the pure-air row, needed for the inlet and
+compressor) to 1.0 is generated, exported with `write_pycycle_table`, and
+loaded directly into the model's `thermo_data` option. The model converges
+with OpenMDAO's `NewtonSolver` in 4 iterations.
+
+### Cross-check against an independent Cantera solve
+
+pyCycle's TABULAR combustor never calls Cantera at run time: it mass-averages
+the incoming air enthalpy with the fuel's enthalpy at the table's reference
+state (the `mix:h = 0` default, entered at 298.15 K) and looks up the
+resulting temperature against the exported table's `h(T, P, FAR)` surface.
+The test reconstructs that same energy balance directly in Cantera --
+independent of pyCycle's code, using only the compressor's actual exit
+temperature and the combustor's actual exit pressure from the converged
+model -- and equilibrates it with `gas.equilibrate('HP')`:
+
+| Quantity | Value |
+| --- | --- |
+| Compressor exit temperature | 592.16 K |
+| Combustor exit pressure | 982849 Pa |
+| Combustor exit temperature, pyCycle (table lookup) | 2174.41 K |
+| Combustor exit temperature, independent Cantera solve | 2174.65 K |
+| Difference | 0.24 K (0.011%) |
+
+The pure-H2 fuel stream's enthalpy at 298.15 K, checked separately, is
+0.0066 J/kg -- confirming that pyCycle's `mix:h = 0` default is not an
+arbitrary simplification but the correct value for hydrogen specifically,
+since H2(g) is the reference state for the hydrogen element and so has zero
+formation enthalpy by definition. A fuel without that property (a
+hydrocarbon, for instance) would need its actual reference enthalpy
+supplied rather than relying on the default.
+
+`test_combustor_exit_matches_independent_cantera_solve` asserts agreement to
+within 0.1%, an order of magnitude looser than the 0.011% actually measured,
+to leave headroom for the test's coarser grid.
+
+### Reproducing this result
+
+pyCycle and numpy<2.4 are not part of the base development environment:
+
+```bash
+pip install -e ".[pycycle]"
+pytest tests/test_live_pycycle_cycle.py -v
+```
 
 ## Reproducing these results
 

@@ -1,3 +1,73 @@
+# PR-10
+
+Builds and runs an actual OpenMDAO/pyCycle engine model driven by an
+h2thermo-exported table, closing the last item on the roadmap's export
+milestone: proof that the table works inside a live solver, not only in
+unit tests.
+
+## What is included
+
+- `tests/test_live_pycycle_cycle.py`: a minimal `FlightConditions -> Inlet
+  -> Compressor -> Combustor` model in `thermo_method='TABULAR'` mode,
+  built from a generated-and-exported H2-air table, run to Newton
+  convergence, and cross-checked against an independent Cantera
+  `equilibrate('HP')` solve that reconstructs pyCycle's own reactant-mixing
+  energy balance. Result: 0.011% agreement on combustor exit temperature.
+  Skipped automatically (`pytest.importorskip`) when pyCycle is not
+  installed.
+- A new `pycycle` extra in `pyproject.toml` (`om-pycycle` plus a
+  `numpy<2.4` constraint), separate from `dev` so it does not affect the
+  base environment.
+- A second CI job, `live-pycycle-test`, not in the required-checks list,
+  that installs the extra and runs this one test file.
+- `docs/validation.md` section 7 and pointers from `README.md`.
+- A `.gitignore` entry for OpenMDAO's automatic report output
+  (`*_out/`, `reports/`), created by every `Problem.run_model()` call and
+  otherwise untracked debris after running this test locally.
+
+## A pyCycle-side bug, not an h2thermo one
+
+pyCycle 4.4.0's tabular combustor (`thermo/tabular/thermo_add.py`) does
+`W_other_out[self.idx_compo] += W_other_mix`, relying on numpy silently
+casting a length-1 array to a scalar during augmented assignment. numpy
+deprecated that at 1.25 and made it a hard error at 2.4
+(`ValueError: setting an array element with a sequence`). Since `openmdao`
+requires `numpy>=2.0` with no upper bound, a plain install resolves numpy
+2.4 and breaks on the first tabular combustor evaluation -- for any user of
+pyCycle's TABULAR mode, not anything specific to this repo's table. Bisected
+across 2.0.2, 2.1.3, 2.2.6, 2.3.3 and 2.4.4 to confirm the boundary before
+picking `numpy<2.4` as the constraint, rather than pinning to a single known
+version.
+
+## Design decisions
+
+**Three elements, not a full turbojet.** Inlet, compressor and combustor
+exercise both the pure-air (`equivalence_ratio=0`) and combustion regions
+of the table inside a real solver. A turbine, nozzle and shaft-power
+balance would add substantial aero-performance modelling (efficiency maps,
+off-design balances) without validating any more of h2thermo's
+thermodynamic data, which is what this project is about.
+
+**Cross-check reconstructs the energy balance, not pyCycle's code.** Reading
+`thermo_add.py` established that the fuel enters at `mix:h = 0`, i.e. the
+table's reference temperature. Rather than trust that by assumption, the
+pure-fuel enthalpy at 298.15 K was computed and checked to be ~0.007 J/kg --
+confirming the assumption is exactly right for hydrogen (H2(g) is the
+reference state for the element, so its formation enthalpy is zero by
+definition) rather than a coincidence of this particular fuel or mechanism.
+
+**A separate, non-required CI job.** Pinning `numpy<2.4` in the main `dev`
+environment would downgrade numpy for every contributor and every other
+test, to work around a bug in a project this repo does not control. Scoping
+it to an optional extra and a second job keeps the required check
+(`Style and test suite`) exactly as fast and as free of third-party
+dependencies as before.
+
+## Not included
+
+Off-design operation, a turbine/nozzle/shaft chain, and filing the numpy
+issue upstream with OpenMDAO/pyCycle are all left for later.
+
 # PR-9
 
 Closes four small gaps left over from the manual README sync after PR-8.
