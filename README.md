@@ -146,8 +146,11 @@ of magnitude below the CEA agreement above, acceptable for property tables
 but not for emissions modelling.
 
 Full results are in [docs/validation.md](docs/validation.md), including the
-[known limitations](docs/validation.md#3-known-limitations) in detail and the
-pure-air cross-validation against pyCycle's own table.
+[known limitations](docs/validation.md#3-known-limitations) in detail, the
+pure-air cross-validation against pyCycle's own table, and a live
+[end-to-end pyCycle run](docs/validation.md#7-live-pycycle-cycle-inlet-compressor-and-combustor)
+whose combustor exit temperature agrees with an independent Cantera solve to
+0.011%.
 
 The test suite currently has 2,291 cases, covering the comparisons above:
 
@@ -160,7 +163,9 @@ pytest
 1. Hydrogen-air property tables with validation against NASA CEA (complete)
 2. Interpolated lookup (complete)
 3. Frozen and equilibrium specific heats (complete)
-4. Export adapter for pyCycle (complete); T-MATS and generic CSV/JSON output remaining
+4. Export adapter for pyCycle (complete), including a live end-to-end cycle
+   run (`pip install -e ".[pycycle]"`, see docs/validation.md section 7);
+   T-MATS and generic CSV/JSON output remaining
 5. Additional fuels: sustainable aviation fuels, ammonia, methane
 6. Packaging and documentation
 

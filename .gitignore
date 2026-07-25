@@ -20,5 +20,9 @@ env/
 *.npz
 data/generated/
 
+# OpenMDAO run artifacts (created automatically by any Problem.run_model())
+*_out/
+reports/
+
 # VSCode Settings
 .vscode

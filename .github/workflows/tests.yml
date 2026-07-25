@@ -40,3 +40,33 @@ jobs:
 
       - name: Run the test suite
         run: pytest -q
+
+  live-pycycle-test:
+    name: Live pyCycle integration test
+    runs-on: ubuntu-latest
+
+    # Not a required check: it depends on pyCycle, a project this repo does
+    # not control, and on a numpy pin (numpy<2.4) that works around a
+    # pyCycle-side bug (see docs/validation.md section 7). A failure here
+    # signals an upstream regression worth investigating, not necessarily
+    # a problem with this repository.
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Create the documented Conda environment
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          environment-file: environment.yml
+          activate-environment: ct-env
+          miniforge-version: latest
+
+      - name: Install the package with the pyCycle extra
+        run: pip install -e ".[pycycle]"
+
+      - name: Run the live pyCycle integration test
+        run: pytest tests/test_live_pycycle_cycle.py -v
