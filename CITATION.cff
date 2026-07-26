@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "h2thermo"
+abstract: >-
+  Equilibrium thermodynamic property tables for hydrogen-fuelled gas turbine
+  cycle analysis, validated against NASA CEA and exportable to pyCycle's
+  tabular format.
+authors:
+  - family-names: "Turk"
+    given-names: "Alperen"
+version: 0.1.0
+date-released: "2026-07-26"
+url: "https://github.com/turkalperen/h2thermo"
+repository-code: "https://github.com/turkalperen/h2thermo"
+license: MIT
+keywords:
+  - hydrogen
+  - gas turbine
+  - combustion
+  - thermodynamics
+  - equilibrium chemistry
+  - cantera
+  - pycycle
+  - propulsion

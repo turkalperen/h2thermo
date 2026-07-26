@@ -1,3 +1,45 @@
+# PR-12
+
+Release packaging: `CITATION.cff`, `CONTRIBUTING.md`, and the version bump
+to 0.1.0 that a `v0.1.0` tag is built on. No source changes.
+
+## What is included
+
+- `CITATION.cff`, validated with `cffconvert --validate` (schema 1.2.0) --
+  not just checked for valid YAML, since a syntactically valid file can
+  still fail the CFF schema (wrong field names, wrong nesting) and GitHub
+  would then silently not render the "Cite this repository" button rather
+  than erroring visibly.
+- `CONTRIBUTING.md`, describing the workflow this project has actually
+  followed since PR-1 (feature branch + PR, no direct push to main,
+  rationale recorded in `docs/decisions.md`, flake8 line length 88) rather
+  than a generic template. Explains *why* decisions.md matters (PR
+  descriptions were lost once already, to a repository rebuild) rather
+  than just asserting the convention.
+- `src/h2thermo/__init__.py`: `__version__` bumped from `0.1.0.dev0` to
+  `0.1.0`. `pyproject.toml` already reads this dynamically
+  (`tool.hatch.version.path`), so this one line is the only change needed
+  for `python -m build` to produce `h2thermo-0.1.0`.
+- README: `Citation` and `Contributing` sections, roadmap item 6 marked
+  complete.
+
+## Not included, on purpose
+
+**No PyPI publish.** Nothing in this repository automates a PyPI release,
+and adding that now would be scope creep beyond "make the repository
+citable" -- a `v0.1.0` git tag and GitHub release satisfy that on their
+own; a PyPI package can follow separately if there is ever a reason for
+someone to `pip install h2thermo` rather than clone it.
+
+**No CI change.** Tagging and releasing happens after this PR merges, by
+hand (`git tag`, `git push --tags`, then a GitHub release from that tag) --
+not something to automate for a first release with a total of one prior
+maintainer action (none) to base a workflow on.
+
+**date-released in CITATION.cff is a placeholder** (the date this entry was
+written). It should be corrected to match the day the `v0.1.0` tag is
+actually pushed, if that turns out to be a different day.
+
 # PR-11
 
 Adds CSV and JSON export, the two of the three remaining roadmap export
