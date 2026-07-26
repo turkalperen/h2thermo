@@ -179,7 +179,8 @@ pytest
    and CSV/JSON (complete, `h2thermo.export.generic`); T-MATS remaining,
    see docs/decisions.md for why it is scoped separately
 5. Additional fuels: sustainable aviation fuels, ammonia, methane
-6. Packaging and documentation
+6. Packaging and documentation (complete: CITATION.cff, CONTRIBUTING.md,
+   v0.1.0)
 
 ## References
 
@@ -189,6 +190,16 @@ pytest
 - Goodwin, D. G., Moffat, H. K., Speth, R. L. et al. Cantera: An object-oriented
   software toolkit for chemical kinetics, thermodynamics, and transport
   processes. https://cantera.org
+
+## Citation
+
+See [CITATION.cff](CITATION.cff) for citation metadata, or use GitHub's
+"Cite this repository" button on the repository page.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, workflow
+and code style this project follows.
 
 ## License
 

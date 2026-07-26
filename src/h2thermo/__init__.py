@@ -29,7 +29,7 @@ from h2thermo.table import (
     report_progress,
 )
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 __all__ = [
     "DEFAULT_FUEL",
