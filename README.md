@@ -8,10 +8,10 @@ tabular format. Hydrogen is the only fuel implemented so far; sustainable
 aviation fuels, ammonia and methane are on the roadmap below.
 
 > **Status: early development.** Table generation, interpolated lookup,
-> validation against NASA CEA and a pyCycle export adapter are complete for
-> hydrogen-air, including a pure-air (zero equivalence ratio) row for
-> unburned engine sections. T-MATS export, further fuels and a stable public
-> API are not yet implemented.
+> validation against NASA CEA, and pyCycle and CSV/JSON export adapters are
+> complete for hydrogen-air, including a pure-air (zero equivalence ratio)
+> row for unburned engine sections. T-MATS export, further fuels and a
+> stable public API are not yet implemented.
 
 ## Motivation
 
@@ -79,6 +79,17 @@ state = interpolator.lookup(1837.0, 13.7e5, 0.63)
 states = interpolator.lookup(
     np.linspace(1000.0, 2500.0, 1000), 20.0e5, 0.6
 )
+```
+
+Exporting for other tools:
+
+```python
+from h2thermo.export.generic import write_csv_table, write_json_table
+from h2thermo.export.pycycle import write_pycycle_table
+
+write_csv_table(table, "data/generated/h2_air_table.csv")
+write_json_table(table, "data/generated/h2_air_table.json")
+write_pycycle_table(table, "data/generated/h2_air_table.pkl")
 ```
 
 ## Scope
@@ -163,9 +174,10 @@ pytest
 1. Hydrogen-air property tables with validation against NASA CEA (complete)
 2. Interpolated lookup (complete)
 3. Frozen and equilibrium specific heats (complete)
-4. Export adapter for pyCycle (complete), including a live end-to-end cycle
-   run (`pip install -e ".[pycycle]"`, see docs/validation.md section 7);
-   T-MATS and generic CSV/JSON output remaining
+4. Export adapters: pyCycle (complete, including a live end-to-end cycle
+   run -- `pip install -e ".[pycycle]"`, see docs/validation.md section 7)
+   and CSV/JSON (complete, `h2thermo.export.generic`); T-MATS remaining,
+   see docs/decisions.md for why it is scoped separately
 5. Additional fuels: sustainable aviation fuels, ammonia, methane
 6. Packaging and documentation
 

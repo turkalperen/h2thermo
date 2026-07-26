@@ -1,3 +1,63 @@
+# PR-11
+
+Adds CSV and JSON export, the two of the three remaining roadmap export
+targets that have no external tool's schema to match. T-MATS is deferred;
+see "Why T-MATS is scoped separately" below.
+
+## What is included
+
+- `src/h2thermo/export/generic.py`: `write_csv_table` (one row per grid
+  node, unit-suffixed column headers) and `write_json_table` (grid-shaped
+  nested arrays, plus `metadata` and a `units` block).
+- `tests/test_export_generic.py`: 15 tests covering row/shape counts,
+  round-tripping a healthy node's value, and the NaN-handling behaviour
+  below.
+- README Quick start snippet and roadmap update.
+
+## Design decisions
+
+**No completeness requirement, unlike the pyCycle adapter.**
+`write_pycycle_table` rejects a table with any non-convergent (NaN) node,
+because pyCycle's structured metamodel needs every cell filled. CSV and
+JSON have no such structural requirement -- a reader can skip a missing
+row -- so these two adapters accept an incomplete table and write the
+failed nodes as empty CSV fields / JSON `null`, rather than raising.
+
+**JSON uses `null`, never a bare `NaN` token.** Python's `json` module
+serialises a float NaN as the bare token `NaN` by default, which
+`json.loads` reads back but which is not valid JSON by the RFC 8259
+grammar and which stricter parsers in other languages reject. `_nan_safe`
+converts NaN to `None` (`null`) before serialising instead. Tested
+directly: `test_non_convergent_node_is_written_as_null_not_the_string_nan`
+greps the raw file text for `NaN`, not just the parsed value, so a
+regression to the default behaviour would fail the test even though
+`json.loads` would still happily parse the file.
+
+**CSV headers carry units, JSON keys don't.** CSV has no metadata channel,
+so `enthalpy_J_per_kg` (not `enthalpy`) is the only place that unit
+information can live without a separate lookup the reader might not
+apply. JSON has a metadata channel, so its property keys match
+`PROPERTY_NAMES` exactly and the units live once, in a `units` block,
+rather than being repeated into every key name.
+
+## Why T-MATS is scoped separately
+
+Investigating T-MATS's actual table format (`TMATS_Tools/GasTableBuilder`
+in the T-MATS source, particularly `CanteraTableBuilder.m` and
+`TableGen.m`) found it is not a data file at all: it is generated C source
+code (`sp2tc_TMATS.c`, `pt2sc_TMATS.c`, `t2hc_TMATS.c`, `h2tc_TMATS.c`)
+compiled into a MEX S-function for Simulink, and the inverse-lookup
+direction (`h2tc`, enthalpy to temperature) embeds an iterative
+Newton-style search directly in the generated C, not a lookup table. This
+is a materially different, larger task than pyCycle's "write a dictionary
+with the right keys" adapter, and one with no way to compile-test the
+output here -- there is no MATLAB or a MEX toolchain in this environment,
+so a generated `.c` file could not be verified the way every other export
+adapter in this repo has been. Attempting it without that verification
+would break the project's own validate-everything standard. Left for a
+session with MATLAB access, scoped narrower than "all four lookup
+directions" from the start.
+
 # PR-10
 
 Builds and runs an actual OpenMDAO/pyCycle engine model driven by an
